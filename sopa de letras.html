@@ -1,0 +1,824 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sopa de Letras: Álgebra (Nivel Intermedio)</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Outfit', sans-serif;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+        /* Grid cell customization for selection visualizer */
+        .grid-cell {
+            aspect-ratio: 1;
+            transition: all 0.15s ease;
+        }
+        /* Word completed style in the word list */
+        .word-found {
+            text-decoration: line-through;
+            text-decoration-thickness: 3px;
+            text-decoration-color: #f97316; /* Orange */
+            color: #f97316;
+            animation: strikeThrough 0.4s ease-out forwards;
+        }
+        @keyframes strikeThrough {
+            from { text-decoration-color: transparent; }
+            to { text-decoration-color: #f97316; }
+        }
+    </style>
+</head>
+<body class="bg-slate-900 text-slate-100 min-h-screen flex flex-col justify-between overflow-x-hidden">
+
+    <!-- Header -->
+    <header class="bg-slate-800 border-b border-slate-700 py-4 px-6 sticky top-0 z-30 shadow-lg">
+        <div class="max-w-5xl mx-auto flex flex-col sm:flex-row justify-between items-center gap-4">
+            <div class="flex items-center gap-3">
+                <div class="bg-blue-600 text-white p-2.5 rounded-xl shadow-md shadow-blue-900/40">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z" />
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="text-xl sm:text-2xl font-bold tracking-tight text-white flex items-center gap-2">
+                        Sopa Algebráica <span class="text-xs bg-orange-500 text-white px-2 py-0.5 rounded-full font-semibold uppercase tracking-wider">Intermedio</span>
+                    </h1>
+                    <p class="text-xs text-slate-400">Encuentra los términos matemáticos esenciales</p>
+                </div>
+            </div>
+
+            <!-- Timer and Stats -->
+            <div class="flex items-center gap-4">
+                <!-- Score -->
+                <div class="bg-slate-900/60 border border-slate-700/60 rounded-xl px-4 py-2 text-center min-w-[100px]">
+                    <div class="text-[10px] uppercase text-slate-400 font-semibold tracking-wider">Palabras</div>
+                    <div class="text-lg font-bold text-blue-400" id="score-display">0 / 10</div>
+                </div>
+                <!-- Timer -->
+                <div id="timer-container" class="bg-slate-900/60 border border-slate-700/60 rounded-xl px-4 py-2 text-center min-w-[120px] transition-all duration-300">
+                    <div class="text-[10px] uppercase text-slate-400 font-semibold tracking-wider">Tiempo Restante</div>
+                    <div class="text-lg font-mono font-bold text-emerald-400 flex items-center justify-center gap-1.5" id="timer-display">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 animate-pulse" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                        </svg>
+                        <span id="time-text">05:00</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content Area -->
+    <main class="flex-grow max-w-5xl w-full mx-auto p-4 sm:p-6 flex flex-col lg:flex-row gap-6 items-stretch justify-center">
+        
+        <!-- Left Side: Word Search Grid -->
+        <div class="flex-grow flex flex-col items-center justify-center bg-slate-800/40 border border-slate-700/50 rounded-3xl p-4 sm:p-6 shadow-xl backdrop-blur-sm lg:w-3/5">
+            <div class="w-full max-w-[450px] lg:max-w-none">
+                <!-- Instruction bar -->
+                <div class="text-center mb-4 text-xs sm:text-sm text-slate-400 flex justify-between items-center px-2">
+                    <span>Arrastra o haz clic en inicio y fin para seleccionar</span>
+                    <button id="btn-sound" class="text-slate-400 hover:text-white flex items-center gap-1 transition-colors">
+                        <span id="sound-icon">🔊</span> <span class="hidden sm:inline">Sonido</span>
+                    </button>
+                </div>
+
+                <!-- Word Search Grid Board -->
+                <div 
+                    id="grid-board" 
+                    class="grid grid-cols-12 gap-1 bg-slate-900 p-2 sm:p-3 rounded-2xl shadow-inner border border-slate-800 select-none touch-none relative"
+                >
+                    <!-- Cells dynamically generated here -->
+                </div>
+            </div>
+        </div>
+
+        <!-- Right Side: Word List & Controls -->
+        <div class="w-full lg:w-2/5 flex flex-col justify-between gap-6">
+            <!-- Word List Container -->
+            <div class="bg-slate-800/40 border border-slate-700/50 rounded-3xl p-5 sm:p-6 shadow-xl backdrop-blur-sm flex-grow flex flex-col">
+                <h3 class="text-sm font-semibold uppercase tracking-wider text-slate-400 mb-4 flex items-center justify-between">
+                    <span>Vocabulario de Álgebra</span>
+                    <span class="text-xs text-blue-400 normal-case">Encuéntralas todas</span>
+                </h3>
+                
+                <!-- Words Grid -->
+                <div id="word-list" class="grid grid-cols-2 gap-3 flex-grow content-start">
+                    <!-- Words generated here. Initially in blue, Orange & Crossed once found -->
+                </div>
+
+                <!-- Tooltip / Hint indicator -->
+                <div class="mt-6 pt-4 border-t border-slate-700/50 flex gap-2">
+                    <button id="btn-hint" class="flex-1 bg-slate-700 hover:bg-slate-600 text-white font-semibold py-2.5 px-4 rounded-xl text-sm transition-all flex items-center justify-center gap-2 shadow-md hover:scale-[1.02] active:scale-[0.98]">
+                        💡 Obtener una Pista
+                    </button>
+                    <button id="btn-restart" class="bg-red-500/10 hover:bg-red-500/20 border border-red-500/30 text-red-400 font-semibold py-2.5 px-4 rounded-xl text-sm transition-all flex items-center justify-center gap-1 shadow-md" title="Reiniciar Juego">
+                        🔄 Reiniciar
+                    </button>
+                </div>
+            </div>
+
+            <!-- Definitions box to make it educational -->
+            <div class="bg-slate-800/20 border border-slate-800/40 rounded-2xl p-4 text-xs text-slate-400">
+                <p class="font-bold text-slate-300 mb-1">💡 Tip de Álgebra:</p>
+                <p id="algebra-quote">"Un polinomio es una expresión algebraica constituida por una suma de productos de términos llamados monomios."</p>
+            </div>
+        </div>
+    </main>
+
+    <!-- Modal Screens (Game Over / Win) -->
+    <div id="modal" class="fixed inset-0 bg-slate-950/80 backdrop-blur-md flex items-center justify-center z-50 p-4 hidden">
+        <div class="bg-slate-800 border border-slate-700 rounded-3xl p-6 sm:p-8 max-w-md w-full shadow-2xl text-center transform scale-95 transition-all duration-300" id="modal-content">
+            <!-- Dynamic win/lose state -->
+            <div id="modal-icon" class="w-20 h-20 mx-auto mb-4 bg-orange-500/10 text-orange-500 rounded-full flex items-center justify-center text-4xl shadow-lg shadow-orange-500/10">
+                🏆
+            </div>
+            <h2 id="modal-title" class="text-2xl sm:text-3xl font-bold text-white mb-2">¡Felicitaciones!</h2>
+            <p id="modal-message" class="text-slate-300 mb-6 text-sm sm:text-base">Has resuelto la sopa de letras algebraicas de forma impecable en tiempo récord.</p>
+            
+            <div class="bg-slate-900 rounded-2xl p-4 mb-6 flex justify-around items-center border border-slate-700/50">
+                <div>
+                    <span class="block text-xs text-slate-400 uppercase">Tiempo empleado</span>
+                    <span id="modal-time-spent" class="text-xl font-bold text-emerald-400">02:35</span>
+                </div>
+                <div class="border-l border-slate-700 h-8"></div>
+                <div>
+                    <span class="block text-xs text-slate-400 uppercase">Encontradas</span>
+                    <span id="modal-words-found" class="text-xl font-bold text-blue-400">10 / 10</span>
+                </div>
+            </div>
+
+            <button id="btn-modal-action" class="w-full bg-blue-600 hover:bg-blue-500 active:bg-blue-700 text-white font-bold py-3 px-6 rounded-xl transition-all shadow-lg shadow-blue-600/30">
+                Jugar de Nuevo
+            </button>
+        </div>
+    </div>
+
+    <!-- Toast message for dynamic announcements -->
+    <div id="toast" class="fixed bottom-6 right-6 bg-slate-800 border border-slate-700 text-white px-4 py-3 rounded-xl shadow-2xl z-50 flex items-center gap-2 transform translate-y-20 opacity-0 transition-all duration-300 pointer-events-none">
+        <span class="text-orange-500">🔥</span>
+        <span id="toast-text" class="text-xs sm:text-sm font-semibold">¡Palabra encontrada!</span>
+    </div>
+
+    <!-- Footer -->
+    <footer class="bg-slate-950 py-3 text-center border-t border-slate-900 text-xs text-slate-500">
+        <p>© 2026 Sopa de Letras Interactiva. Diseñado para estudiantes de matemáticas intermedios.</p>
+    </footer>
+
+    <!-- JavaScript Logic -->
+    <script>
+        // Game configuration
+        const GRID_SIZE = 12;
+        const TARGET_WORDS = [
+            "ALGEBRA",
+            "ECUACION",
+            "VARIABLE",
+            "FUNCION",
+            "POLINOMIO",
+            "BINOMIO",
+            "EXPONENTE",
+            "RADICAL",
+            "MATRIZ",
+            "COEFICIENTE"
+        ];
+
+        const DEFINITIONS = [
+            "Un polinomio es una expresión algebraica constituida por sumas de monomios.",
+            "Una variable es una letra que representa un valor numérico desconocido.",
+            "Una ecuación es una igualdad matemática entre dos expresiones algebraicas.",
+            "Una matriz es un conjunto bidimensional de números organizados en filas y columnas.",
+            "La función relaciona cada elemento de un conjunto con un único elemento de otro.",
+            "El coeficiente es el factor multiplicativo que acompaña a una variable o incógnita.",
+            "Un binomio es una expresión algebraica formada por la suma o la diferencia de dos términos."
+        ];
+
+        // App state
+        let grid = [];
+        let wordPositions = {}; // Stores coordinates of placed words
+        let foundWords = new Set();
+        let selectedCells = [];
+        let isSelecting = false;
+        let startCell = null;
+        let timeLeft = 300; // 5 minutes in seconds
+        let timerInterval = null;
+        let soundEnabled = true;
+
+        // Sound Synthesis using Web Audio API (retro sounds)
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        
+        function playSound(type) {
+            if (!soundEnabled) return;
+            try {
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+
+                const now = audioCtx.currentTime;
+
+                if (type === 'select') {
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(440, now);
+                    osc.frequency.exponentialRampToValueAtTime(880, now + 0.1);
+                    gain.gain.setValueAtTime(0.1, now);
+                    gain.gain.linearRampToValueAtTime(0.01, now + 0.1);
+                    osc.start(now);
+                    osc.stop(now + 0.1);
+                } else if (type === 'success') {
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(523.25, now); // C5
+                    osc.frequency.setValueAtTime(659.25, now + 0.08); // E5
+                    osc.frequency.setValueAtTime(783.99, now + 0.16); // G5
+                    osc.frequency.setValueAtTime(1046.50, now + 0.24); // C6
+                    gain.gain.setValueAtTime(0.15, now);
+                    gain.gain.linearRampToValueAtTime(0.01, now + 0.4);
+                    osc.start(now);
+                    osc.stop(now + 0.4);
+                } else if (type === 'error') {
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(180, now);
+                    osc.frequency.linearRampToValueAtTime(100, now + 0.25);
+                    gain.gain.setValueAtTime(0.15, now);
+                    gain.gain.linearRampToValueAtTime(0.01, now + 0.25);
+                    osc.start(now);
+                    osc.stop(now + 0.25);
+                } else if (type === 'win') {
+                    // Celebration fan-fare
+                    const notes = [523, 659, 783, 1046, 783, 1046];
+                    notes.forEach((freq, idx) => {
+                        const noteOsc = audioCtx.createOscillator();
+                        const noteGain = audioCtx.createGain();
+                        noteOsc.connect(noteGain);
+                        noteGain.connect(audioCtx.destination);
+                        noteOsc.type = 'sine';
+                        noteOsc.frequency.setValueAtTime(freq, now + (idx * 0.15));
+                        noteGain.gain.setValueAtTime(0.15, now + (idx * 0.15));
+                        noteGain.gain.linearRampToValueAtTime(0.01, now + (idx * 0.15) + 0.25);
+                        noteOsc.start(now + (idx * 0.15));
+                        noteOsc.stop(now + (idx * 0.15) + 0.25);
+                    });
+                } else if (type === 'lose') {
+                    osc.type = 'square';
+                    osc.frequency.setValueAtTime(150, now);
+                    osc.frequency.setValueAtTime(110, now + 0.2);
+                    gain.gain.setValueAtTime(0.2, now);
+                    gain.gain.linearRampToValueAtTime(0.01, now + 0.5);
+                    osc.start(now);
+                    osc.stop(now + 0.5);
+                }
+            } catch (e) {
+                console.log("Audio not supported / interaction missing", e);
+            }
+        }
+
+        // Initialize elements
+        const gridBoard = document.getElementById('grid-board');
+        const wordListContainer = document.getElementById('word-list');
+        const timerDisplay = document.getElementById('timer-display');
+        const timeText = document.getElementById('time-text');
+        const timerContainer = document.getElementById('timer-container');
+        const scoreDisplay = document.getElementById('score-display');
+        const btnHint = document.getElementById('btn-hint');
+        const btnRestart = document.getElementById('btn-restart');
+        const btnSound = document.getElementById('btn-sound');
+        const soundIcon = document.getElementById('sound-icon');
+        const algebraQuote = document.getElementById('algebra-quote');
+
+        // Modal Elements
+        const modal = document.getElementById('modal');
+        const modalContent = document.getElementById('modal-content');
+        const modalIcon = document.getElementById('modal-icon');
+        const modalTitle = document.getElementById('modal-title');
+        const modalMessage = document.getElementById('modal-message');
+        const modalTimeSpent = document.getElementById('modal-time-spent');
+        const modalWordsFound = document.getElementById('modal-words-found');
+        const btnModalAction = document.getElementById('btn-modal-action');
+
+        // Toast Element
+        const toast = document.getElementById('toast');
+        const toastText = document.getElementById('toast-text');
+
+        function showToast(message, emoji = "🔥") {
+            toastText.textContent = message;
+            toast.querySelector('span:first-child').textContent = emoji;
+            toast.classList.remove('translate-y-20', 'opacity-0');
+            toast.classList.add('translate-y-0', 'opacity-100');
+            
+            setTimeout(() => {
+                toast.classList.remove('translate-y-0', 'opacity-100');
+                toast.classList.add('translate-y-20', 'opacity-0');
+            }, 2500);
+        }
+
+        // Step 1: Create empty grid
+        function initEmptyGrid() {
+            grid = Array(GRID_SIZE).fill(null).map(() => Array(GRID_SIZE).fill(''));
+            wordPositions = {};
+        }
+
+        // Step 2: Try to place words in random spots/orientations (intermediate: Horiz, Vert, Diag Down-Right, Diag Down-Left)
+        function generateGrid() {
+            initEmptyGrid();
+            
+            // Sort words by length descending to place larger words first (better fitting success rate)
+            const sortedWords = [...TARGET_WORDS].sort((a, b) => b.length - a.length);
+
+            const directions = [
+                { r: 0, c: 1 },   // Horizontal right
+                { r: 1, c: 0 },   // Vertical down
+                { r: 1, c: 1 },   // Diagonal down-right
+                { r: 1, c: -1 }   // Diagonal down-left
+            ];
+
+            for (const word of sortedWords) {
+                let placed = false;
+                let attempts = 0;
+                
+                while (!placed && attempts < 200) {
+                    attempts++;
+                    const dir = directions[Math.floor(Math.random() * directions.length)];
+                    const startRow = Math.floor(Math.random() * GRID_SIZE);
+                    const startCol = Math.floor(Math.random() * GRID_SIZE);
+
+                    // Check boundaries
+                    const endRow = startRow + dir.r * (word.length - 1);
+                    const endCol = startCol + dir.c * (word.length - 1);
+
+                    if (endRow >= 0 && endRow < GRID_SIZE && endCol >= 0 && endCol < GRID_SIZE) {
+                        // Check if placement path is valid and matches existing chars
+                        let possible = true;
+                        const pathCoords = [];
+
+                        for (let i = 0; i < word.length; i++) {
+                            const r = startRow + dir.r * i;
+                            const c = startCol + dir.c * i;
+                            const existingChar = grid[r][c];
+
+                            if (existingChar !== '' && existingChar !== word[i]) {
+                                possible = false;
+                                break;
+                            }
+                            pathCoords.push({ r, c });
+                        }
+
+                        if (possible) {
+                            // Place characters
+                            pathCoords.forEach((coord, i) => {
+                                grid[coord.r][coord.c] = word[i];
+                            });
+                            // Save coordinates for validation
+                            wordPositions[word] = pathCoords;
+                            placed = true;
+                        }
+                    }
+                }
+
+                if (!placed) {
+                    // Rare fallback: Reset grid creation if a word couldn't be placed
+                    generateGrid();
+                    return;
+                }
+            }
+
+            // Fill empty cells with random algebra-related characters or letters
+            const fillerLetters = "ABCDEFGHJKLMNOPQRSTUVWXYZ"; // skipping 'I' sometimes helps legibility, but let's include full set
+            for (let r = 0; r < GRID_SIZE; r++) {
+                for (let c = 0; c < GRID_SIZE; c++) {
+                    if (grid[r][c] === '') {
+                        grid[r][c] = fillerLetters[Math.floor(Math.random() * fillerLetters.length)];
+                    }
+                }
+            }
+        }
+
+        // Render Word list in side panel
+        function renderWordList() {
+            wordListContainer.innerHTML = '';
+            TARGET_WORDS.forEach(word => {
+                const isFound = foundWords.has(word);
+                const wordEl = document.createElement('div');
+                wordEl.id = `wl-${word}`;
+                
+                // Words are initially in a vibrant blue, once found they get crossed in orange
+                if (isFound) {
+                    wordEl.className = "flex items-center gap-2 bg-orange-500/10 border border-orange-500/30 px-3 py-2 rounded-xl text-sm font-semibold word-found justify-between transition-all duration-300 shadow-sm";
+                    wordEl.innerHTML = `<span>${word}</span> <span>✓</span>`;
+                } else {
+                    wordEl.className = "flex items-center gap-2 bg-blue-500/10 border border-blue-500/20 text-blue-400 px-3 py-2 rounded-xl text-sm font-bold tracking-wide hover:bg-blue-500/15 transition-all duration-300 shadow-sm";
+                    wordEl.innerHTML = `<span>${word}</span> <span class="w-1.5 h-1.5 rounded-full bg-blue-400 animate-pulse"></span>`;
+                }
+                wordListContainer.appendChild(wordEl);
+            });
+        }
+
+        // Render Grid Board
+        function renderGrid() {
+            gridBoard.innerHTML = '';
+            for (let r = 0; r < GRID_SIZE; r++) {
+                for (let c = 0; c < GRID_SIZE; c++) {
+                    const cell = document.createElement('div');
+                    cell.className = "grid-cell flex items-center justify-center font-extrabold text-sm sm:text-base md:text-lg bg-slate-800 border border-slate-700/60 rounded-lg text-slate-200 cursor-pointer shadow-md select-none";
+                    cell.textContent = grid[r][c];
+                    cell.dataset.row = r;
+                    cell.dataset.col = c;
+                    
+                    // Highlight solved letter groups dynamically
+                    let belongsToFoundWord = false;
+                    for (const word of foundWords) {
+                        const coords = wordPositions[word];
+                        if (coords && coords.some(coord => coord.r === r && coord.col === c || (coord.r === r && coord.c === c))) {
+                            belongsToFoundWord = true;
+                            break;
+                        }
+                    }
+
+                    if (belongsToFoundWord) {
+                        // Tachar / destacar en color naranja
+                        cell.className = "grid-cell flex items-center justify-center font-extrabold text-sm sm:text-base md:text-lg bg-orange-500 text-slate-950 rounded-lg shadow-inner scale-[0.96] border-orange-400 select-none animate-bounce-subtle";
+                    }
+
+                    gridBoard.appendChild(cell);
+                }
+            }
+        }
+
+        // Add visual bounce animation for completed grid letters
+        const customStyles = document.createElement('style');
+        customStyles.innerHTML = `
+            @keyframes bounceSubtle {
+                0%, 100% { transform: scale(0.96); }
+                50% { transform: scale(1.02); }
+            }
+            .animate-bounce-subtle {
+                animation: bounceSubtle 1.5s ease-in-out infinite;
+            }
+        `;
+        document.head.appendChild(customStyles);
+
+        // Helper: Find cell elements based on row and column
+        function getCellElement(r, c) {
+            return gridBoard.querySelector(`[data-row="${r}"][data-col="${c}"]`);
+        }
+
+        // Line Selection Logic (validates if selected cells are straight vertical, horizontal, or diagonal)
+        function getSelectedCoordinates(start, end) {
+            const dr = end.r - start.r;
+            const dc = end.c - start.c;
+            
+            // Check if they are aligned
+            const isHorizontal = dr === 0;
+            const isVertical = dc === 0;
+            const isDiagonal = Math.abs(dr) === Math.abs(dc);
+
+            if (!isHorizontal && !isVertical && !isDiagonal) return [];
+
+            const stepR = dr === 0 ? 0 : dr / Math.abs(dr);
+            const stepC = dc === 0 ? 0 : dc / Math.abs(dc);
+            
+            const steps = Math.max(Math.abs(dr), Math.abs(dc));
+            const path = [];
+
+            for (let i = 0; i <= steps; i++) {
+                path.push({
+                    r: start.r + stepR * i,
+                    c: start.c + stepC * i
+                });
+            }
+            return path;
+        }
+
+        // Clear active selecting visual highlights
+        function clearSelectionHighlight() {
+            gridBoard.querySelectorAll('.grid-cell').forEach(cell => {
+                const r = parseInt(cell.dataset.row);
+                const c = parseInt(cell.dataset.col);
+                
+                // Keep orange for already found words
+                let belongsToFound = false;
+                for (const word of foundWords) {
+                    if (wordPositions[word].some(coord => coord.r === r && coord.c === c)) {
+                        belongsToFound = true;
+                        break;
+                    }
+                }
+
+                if (!belongsToFound) {
+                    cell.className = "grid-cell flex items-center justify-center font-extrabold text-sm sm:text-base md:text-lg bg-slate-800 border border-slate-700/60 rounded-lg text-slate-200 cursor-pointer shadow-md select-none";
+                }
+            });
+        }
+
+        // Highlight selected range (Blue visually)
+        function highlightSelection(coords) {
+            clearSelectionHighlight();
+            coords.forEach(coord => {
+                const cell = getCellElement(coord.r, coord.c);
+                if (cell) {
+                    // Check if already found, if not, color blue
+                    let belongsToFound = false;
+                    for (const word of foundWords) {
+                        if (wordPositions[word].some(c => c.r === coord.r && c.c === coord.c)) {
+                            belongsToFound = true;
+                            break;
+                        }
+                    }
+                    if (!belongsToFound) {
+                        cell.className = "grid-cell flex items-center justify-center font-extrabold text-sm sm:text-base md:text-lg bg-blue-600 text-white rounded-lg border-blue-400 shadow-lg scale-105 select-none";
+                    }
+                }
+            });
+        }
+
+        // Convert path to string
+        function getWordFromCoords(coords) {
+            return coords.map(coord => grid[coord.r][coord.c]).join('');
+        }
+
+        // Verify if selection matches any uncompleted word
+        function checkSelection(coords) {
+            if (coords.length === 0) return;
+            const word = getWordFromCoords(coords);
+            const reverseWord = word.split('').reverse().join('');
+
+            let matchedWord = null;
+
+            for (const target of TARGET_WORDS) {
+                if (foundWords.has(target)) continue;
+                if (word === target || reverseWord === target) {
+                    matchedWord = target;
+                    break;
+                }
+            }
+
+            if (matchedWord) {
+                foundWords.add(matchedWord);
+                playSound('success');
+                showToast(`¡Encontraste: ${matchedWord}!`, "🎉");
+                renderWordList();
+                renderGrid();
+                updateScore();
+                checkWinCondition();
+            } else {
+                playSound('error');
+            }
+            clearSelectionHighlight();
+        }
+
+        // Update Score and percentage displays
+        function updateScore() {
+            scoreDisplay.textContent = `${foundWords.size} / ${TARGET_WORDS.length}`;
+            if (foundWords.size > 0 && foundWords.size % 3 === 0) {
+                // Change Algebra trivia Quote to keep it interesting
+                algebraQuote.innerHTML = `💡 <b>Tip:</b> ${DEFINITIONS[Math.floor(Math.random() * DEFINITIONS.length)]}`;
+            }
+        }
+
+        // Check if all words have been discovered
+        function checkWinCondition() {
+            if (foundWords.size === TARGET_WORDS.length) {
+                stopTimer();
+                playSound('win');
+                showGameModal(true);
+            }
+        }
+
+        // Timer controller
+        function startTimer() {
+            timeLeft = 300; // 5 min
+            updateTimerDisplay();
+            
+            // Clean up old interval
+            if (timerInterval) clearInterval(timerInterval);
+
+            timerInterval = setInterval(() => {
+                timeLeft--;
+                updateTimerDisplay();
+
+                if (timeLeft <= 0) {
+                    stopTimer();
+                    playSound('lose');
+                    showGameModal(false);
+                }
+            }, 1000);
+        }
+
+        function stopTimer() {
+            if (timerInterval) clearInterval(timerInterval);
+        }
+
+        function updateTimerDisplay() {
+            const minutes = Math.floor(timeLeft / 60);
+            const seconds = timeLeft % 60;
+            const formattedTime = `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+            timeText.textContent = formattedTime;
+
+            // Warn when less than 1 minute remains
+            if (timeLeft < 60) {
+                timerContainer.classList.add('bg-red-500/20', 'border-red-500/50', 'animate-pulse');
+                timerDisplay.classList.remove('text-emerald-400');
+                timerDisplay.classList.add('text-red-400');
+            } else {
+                timerContainer.classList.remove('bg-red-500/20', 'border-red-500/50', 'animate-pulse');
+                timerDisplay.classList.add('text-emerald-400');
+                timerDisplay.classList.remove('text-red-400');
+            }
+        }
+
+        // Modal triggers
+        function showGameModal(isWin) {
+            const totalSecSpent = 300 - timeLeft;
+            const mSpent = Math.floor(totalSecSpent / 60);
+            const sSpent = totalSecSpent % 60;
+            const formattedSpent = `${mSpent.toString().padStart(2, '0')}:${sSpent.toString().padStart(2, '0')}`;
+
+            if (isWin) {
+                modalIcon.innerHTML = "🏆";
+                modalIcon.className = "w-20 h-20 mx-auto mb-4 bg-orange-500/10 text-orange-500 rounded-full flex items-center justify-center text-4xl shadow-lg shadow-orange-500/10";
+                modalTitle.textContent = "¡Victoria Algebraica!";
+                modalMessage.textContent = "¡Increíble habilidad! Has resuelto la sopa de letras algebraicas de forma impecable en tiempo récord.";
+                modalTimeSpent.textContent = formattedSpent;
+                modalTimeSpent.className = "text-xl font-bold text-emerald-400";
+            } else {
+                modalIcon.innerHTML = "⏳";
+                modalIcon.className = "w-20 h-20 mx-auto mb-4 bg-red-500/10 text-red-500 rounded-full flex items-center justify-center text-4xl shadow-lg shadow-red-500/10";
+                modalTitle.textContent = "Tiempo Agotado";
+                modalMessage.textContent = "¡Buen intento! Las ecuaciones te ganaron esta ronda, pero la práctica hace al maestro en matemáticas.";
+                modalTimeSpent.textContent = "05:00";
+                modalTimeSpent.className = "text-xl font-bold text-red-400";
+            }
+
+            modalWordsFound.textContent = `${foundWords.size} / ${TARGET_WORDS.length}`;
+            modal.classList.remove('hidden');
+            setTimeout(() => {
+                modalContent.classList.remove('scale-95', 'opacity-0');
+                modalContent.classList.add('scale-100', 'opacity-100');
+            }, 50);
+        }
+
+        function hideGameModal() {
+            modalContent.classList.add('scale-95', 'opacity-0');
+            modalContent.classList.remove('scale-100', 'opacity-100');
+            setTimeout(() => {
+                modal.classList.add('hidden');
+            }, 300);
+        }
+
+        // Hint Feature
+        btnHint.addEventListener('click', () => {
+            const remaining = TARGET_WORDS.filter(w => !foundWords.has(w));
+            if (remaining.length === 0) return;
+
+            const targetWord = remaining[Math.floor(Math.random() * remaining.length)];
+            const path = wordPositions[targetWord];
+            if (path && path.length > 0) {
+                const firstLetterCoord = path[0];
+                const cellElement = getCellElement(firstLetterCoord.r, firstLetterCoord.c);
+                
+                // Flash the hint cell
+                if (cellElement) {
+                    cellElement.classList.add('bg-yellow-500', 'text-slate-900', 'scale-110');
+                    showToast(`Pista: Busca la inicial de "${targetWord}"`, "💡");
+                    setTimeout(() => {
+                        cellElement.classList.remove('bg-yellow-500', 'text-slate-900', 'scale-110');
+                    }, 2000);
+                }
+            }
+        });
+
+        // Toggle Sound setting
+        btnSound.addEventListener('click', () => {
+            soundEnabled = !soundEnabled;
+            soundIcon.textContent = soundEnabled ? "🔊" : "🔇";
+        });
+
+        // Restart Game Action
+        btnRestart.addEventListener('click', () => {
+            if (confirm("¿Seguro que deseas reiniciar el tablero con nuevas posiciones?")) {
+                startNewGame();
+            }
+        });
+
+        btnModalAction.addEventListener('click', () => {
+            hideGameModal();
+            startNewGame();
+        });
+
+        // Game Initialization logic
+        function startNewGame() {
+            foundWords.clear();
+            generateGrid();
+            renderWordList();
+            renderGrid();
+            updateScore();
+            startTimer();
+            showToast("Sopa de letras lista. ¡Suerte!", "🚀");
+        }
+
+        // Pointer / Touch / Drag Events helper
+        function getCellFromCoords(x, y) {
+            const el = document.elementFromPoint(x, y);
+            if (el && el.classList.contains('grid-cell')) {
+                return {
+                    r: parseInt(el.dataset.row),
+                    c: parseInt(el.dataset.col)
+                };
+            }
+            return null;
+        }
+
+        // Handle Interactive Mouse/Touch Events
+        function setupInteraction() {
+            // Desk & Touch shared variables
+            let lastHovered = null;
+
+            const onStart = (r, c) => {
+                isSelecting = true;
+                startCell = { r, c };
+                selectedCells = [startCell];
+                highlightSelection(selectedCells);
+                playSound('select');
+            };
+
+            const onMove = (r, c) => {
+                if (!isSelecting || !startCell) return;
+                
+                // If moving inside the same cell, prevent updates
+                if (lastHovered && lastHovered.r === r && lastHovered.c === c) return;
+                lastHovered = { r, c };
+
+                const path = getSelectedCoordinates(startCell, { r, c });
+                if (path.length > 0) {
+                    selectedCells = path;
+                    highlightSelection(selectedCells);
+                }
+            };
+
+            const onEnd = () => {
+                if (!isSelecting) return;
+                isSelecting = false;
+                checkSelection(selectedCells);
+                startCell = null;
+                selectedCells = [];
+            };
+
+            // Mouse Event Listeners
+            gridBoard.addEventListener('mousedown', (e) => {
+                if (e.button !== 0) return; // Only left click
+                const target = e.target;
+                if (target.classList.contains('grid-cell')) {
+                    const r = parseInt(target.dataset.row);
+                    const c = parseInt(target.dataset.col);
+                    onStart(r, c);
+                }
+            });
+
+            gridBoard.addEventListener('mousemove', (e) => {
+                if (!isSelecting) return;
+                const target = e.target;
+                if (target.classList.contains('grid-cell')) {
+                    const r = parseInt(target.dataset.row);
+                    const c = parseInt(target.dataset.col);
+                    onMove(r, c);
+                }
+            });
+
+            window.addEventListener('mouseup', () => {
+                onEnd();
+            });
+
+            // Touch Event Listeners (Universal mobile support)
+            gridBoard.addEventListener('touchstart', (e) => {
+                const touch = e.touches[0];
+                const cell = getCellFromCoords(touch.clientX, touch.clientY);
+                if (cell) {
+                    e.preventDefault(); // Prevents page scrolling while dragging
+                    onStart(cell.r, cell.c);
+                }
+            }, { passive: false });
+
+            gridBoard.addEventListener('touchmove', (e) => {
+                if (!isSelecting) return;
+                const touch = e.touches[0];
+                const cell = getCellFromCoords(touch.clientX, touch.clientY);
+                if (cell) {
+                    e.preventDefault();
+                    onMove(cell.r, cell.c);
+                }
+            }, { passive: false });
+
+            gridBoard.addEventListener('touchend', (e) => {
+                onEnd();
+            });
+        }
+
+        // Start game on window load
+        window.onload = () => {
+            startNewGame();
+            setupInteraction();
+        };
+    </script>
+</body>
+</html>
